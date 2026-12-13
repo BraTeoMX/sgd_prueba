@@ -20,6 +20,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('capital-humano')->name('capital-humano.')->group(function () {
         Route::get('empleados', [EmpleadoController::class, 'index'])->name('empleados.index');
         Route::post('empleados', [EmpleadoController::class, 'store'])->name('empleados.store');
+        Route::get('empleados/{empleado}', [EmpleadoController::class, 'show'])->name('empleados.show');
+        Route::put('empleados/{empleado}', [EmpleadoController::class, 'update'])->name('empleados.update');
+        Route::patch('empleados/{empleado}/estatus', [EmpleadoController::class, 'cambiarEstatus'])->name('empleados.estatus');
     });
 
     // Activos de TI

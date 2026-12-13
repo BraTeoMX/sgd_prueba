@@ -26,7 +26,6 @@ use Illuminate\Support\Carbon;
  * @property-read string $nombre_completo
  * @property int $puesto_id
  * @property int $estatus_empleado_id
- * @property int|null $sede_id
  * @property int|null $jefe_inmediato_id
  * @property Carbon|null $fecha_ingreso
  * @property Carbon|null $fecha_baja
@@ -47,7 +46,7 @@ use Illuminate\Support\Carbon;
 #[RouteKey('clave')]
 #[Fillable([
     'empresa_id', 'numero_empleado', 'nombres', 'apellido_paterno', 'apellido_materno',
-    'puesto_id', 'estatus_empleado_id', 'sede_id', 'jefe_inmediato_id',
+    'puesto_id', 'estatus_empleado_id', 'jefe_inmediato_id',
     'fecha_ingreso', 'fecha_baja', 'motivo_baja_id', 'requiere_celular',
     'correo_corporativo', 'correo_personal', 'telefono',
     'rfc', 'curp', 'nss', 'notas',
@@ -122,12 +121,6 @@ class Empleado extends Model
         return $this->belongsTo(EstatusEmpleado::class, 'estatus_empleado_id');
     }
 
-    /** @return BelongsTo<Sede, $this> */
-    public function sede(): BelongsTo
-    {
-        return $this->belongsTo(Sede::class);
-    }
-
     /** @return BelongsTo<MotivoBaja, $this> */
     public function motivoBaja(): BelongsTo
     {
@@ -150,5 +143,17 @@ class Empleado extends Model
     public function contactosEmergencia(): HasMany
     {
         return $this->hasMany(ContactoEmergencia::class);
+    }
+
+    /** Contacto de emergencia principal (el que se captura en el formulario). */
+    public function contactoPrincipal(): ?ContactoEmergencia
+    {
+        return $this->contactosEmergencia()->orderByDesc('es_principal')->orderBy('id')->first();
+    }
+
+    /** @return HasMany<HistorialEstatusEmpleado, $this> */
+    public function historialEstatus(): HasMany
+    {
+        return $this->hasMany(HistorialEstatusEmpleado::class)->latest('fecha')->latest('id');
     }
 }
