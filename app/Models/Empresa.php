@@ -32,4 +32,14 @@ class Empresa extends Model
     {
         return $this->hasMany(Empleado::class);
     }
+
+    /**
+     * Equipos de los que la empresa es propietaria.
+     *
+     * @return HasMany<Equipo, $this>
+     */
+    public function equipos(): HasMany
+    {
+        return $this->hasMany(Equipo::class);
+    }
 }

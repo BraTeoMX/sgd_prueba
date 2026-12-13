@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivosTi\EquipoController;
 use App\Http\Controllers\CapitalHumano\EmpleadoController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,7 +28,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Activos de TI
     Route::prefix('activos-ti')->name('activos-ti.')->group(function () {
-        Route::inertia('equipos', 'activos-ti/equipos')->name('equipos');
+        Route::get('equipos', [EquipoController::class, 'index'])->name('equipos.index');
+        Route::post('equipos', [EquipoController::class, 'store'])->name('equipos.store');
+        Route::get('equipos/{equipo}', [EquipoController::class, 'show'])->name('equipos.show');
+        Route::put('equipos/{equipo}', [EquipoController::class, 'update'])->name('equipos.update');
+        Route::patch('equipos/{equipo}/estado', [EquipoController::class, 'cambiarEstado'])->name('equipos.estado');
         Route::inertia('asignaciones', 'activos-ti/asignaciones')->name('asignaciones');
     });
 
