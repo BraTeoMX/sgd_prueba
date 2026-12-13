@@ -12,3 +12,9 @@ export type NavItem = {
     icon?: LucideIcon | null;
     isActive?: boolean;
 };
+
+/** Sección del menú lateral (módulo del SGD) con sus vistas. */
+export type NavGroup = {
+    label: string;
+    items: NavItem[];
+};
