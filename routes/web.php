@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CapitalHumano\EmpleadoController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -17,7 +18,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Capital humano
     Route::prefix('capital-humano')->name('capital-humano.')->group(function () {
-        Route::inertia('empleados', 'capital-humano/empleados')->name('empleados');
+        Route::get('empleados', [EmpleadoController::class, 'index'])->name('empleados.index');
+        Route::post('empleados', [EmpleadoController::class, 'store'])->name('empleados.store');
     });
 
     // Activos de TI
