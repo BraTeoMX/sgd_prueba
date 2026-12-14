@@ -156,4 +156,10 @@ class Empleado extends Model
     {
         return $this->hasMany(HistorialEstatusEmpleado::class)->latest('fecha')->latest('id');
     }
+
+    /** @return HasMany<Asignacion, $this> */
+    public function asignaciones(): HasMany
+    {
+        return $this->hasMany(Asignacion::class);
+    }
 }

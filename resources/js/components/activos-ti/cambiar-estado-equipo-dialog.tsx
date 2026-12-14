@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
 import { History } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
@@ -59,7 +59,9 @@ function FormularioEstado({
     catalogos: CatalogosEquipos;
     alGuardar: () => void;
 }) {
-    const opciones = catalogos.estados.filter((e) => e.clave !== equipo.estado.clave);
+    // "En uso" lo pone la asignación; aquí no se elige a mano.
+    const opciones = catalogos.estados.filter((e) => e.clave !== equipo.estado.clave && e.clave !== 'en_uso');
+    const asignado = equipo.asignado_a;
     const [destino, setDestino] = useState('');
     const estadoDestino = catalogos.estados.find((e) => e.clave === destino);
     const notasObligatorias = estadoDestino ? !estadoDestino.cuenta_en_inventario : false;
@@ -86,7 +88,16 @@ function FormularioEstado({
                     <input type="hidden" name="estado" value={destino} />
 
                     <div className="flex-1 space-y-5 overflow-y-auto p-6">
-                        <div className="grid gap-2">
+                        {asignado && (
+                            <p className="rounded-lg border border-sky-500/30 bg-sky-500/5 p-3 text-sm text-sky-700 dark:text-sky-400">
+                                Este equipo está asignado a <strong>{asignado.nombre}</strong> ({asignado.clave}) con el folio{' '}
+                                <Link href="/activos-ti/asignaciones" className="font-mono underline underline-offset-4">
+                                    {asignado.folio}
+                                </Link>
+                                . Para cambiar su estado, cierra primero la asignación (devolución, daño o extravío).
+                            </p>
+                        )}
+                        <div className={cn('grid gap-2', asignado && 'pointer-events-none opacity-50')}>
                             <Label>Nuevo estado</Label>
                             <div className="grid gap-2 sm:grid-cols-2">
                                 {opciones.map((e) => (
@@ -174,7 +185,7 @@ function FormularioEstado({
                         <Button
                             type="submit"
                             variant={estadoDestino && !estadoDestino.cuenta_en_inventario ? 'destructive' : 'default'}
-                            disabled={processing || destino === ''}
+                            disabled={processing || destino === '' || asignado !== null}
                         >
                             {processing && <Spinner />}
                             Cambiar estado

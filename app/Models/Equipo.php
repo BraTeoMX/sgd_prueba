@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -144,5 +145,21 @@ class Equipo extends Model
     public function historialEstado(): HasMany
     {
         return $this->hasMany(HistorialEstadoEquipo::class)->latest('fecha')->latest('id');
+    }
+
+    /** @return HasMany<Asignacion, $this> */
+    public function asignaciones(): HasMany
+    {
+        return $this->hasMany(Asignacion::class);
+    }
+
+    /**
+     * Asignación vigente (como máximo una, garantizado por la base de datos).
+     *
+     * @return HasOne<Asignacion, $this>
+     */
+    public function asignacionVigente(): HasOne
+    {
+        return $this->hasOne(Asignacion::class, 'equipo_vigente_id');
     }
 }

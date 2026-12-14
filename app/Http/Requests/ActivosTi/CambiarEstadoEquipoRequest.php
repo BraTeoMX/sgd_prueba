@@ -50,6 +50,18 @@ class CambiarEstadoEquipoRequest extends FormRequest
                     $validator->errors()->add('estado', "El equipo ya está en estado {$destino->nombre}.");
                 }
 
+                // El estado de un equipo asignado lo controla su asignación.
+                $vigente = $equipo->asignacionVigente;
+
+                if ($vigente) {
+                    $validator->errors()->add(
+                        'estado',
+                        "{$equipo->etiqueta} está asignado ({$vigente->folio}). Cierra la asignación para cambiar su estado.",
+                    );
+                } elseif ($destino && $destino->clave === EstadoEquipo::EN_USO) {
+                    $validator->errors()->add('estado', 'El estado «En uso» se asigna automáticamente al entregar el equipo desde Asignaciones.');
+                }
+
                 $fecha = $this->input('fecha');
 
                 if ($fecha && $fecha < $equipo->fecha_registro->toDateString()) {

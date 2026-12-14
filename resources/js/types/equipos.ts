@@ -25,6 +25,7 @@ export type EquipoFila = {
     garantia_hasta: string | null;
     costo: number | null;
     observaciones: string | null;
+    asignado_a: { folio: string; clave: string; nombre: string; desde: string } | null;
 };
 
 export type TipoEquipoCatalogo = {

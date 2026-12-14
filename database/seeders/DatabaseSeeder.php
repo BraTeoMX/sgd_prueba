@@ -27,6 +27,8 @@ class DatabaseSeeder extends Seeder
             EmpleadosSeeder::class,
             CatalogosEquiposSeeder::class,
             EquiposSeeder::class,
+            CatalogosAsignacionesSeeder::class,
+            AsignacionesSeeder::class,
         ]);
     }
 }

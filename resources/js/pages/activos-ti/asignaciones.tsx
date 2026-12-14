@@ -1,36 +1,16 @@
-import { Head } from '@inertiajs/react';
-import {
-    ArrowLeftRight,
-    CheckCircle2,
-    Clock3,
-    FileSignature,
-    History,
-    Laptop,
-    PackageCheck,
-    RotateCcw,
-    Search,
-    UserRound,
-} from 'lucide-react';
+import { Head, Link } from '@inertiajs/react';
+import { AlertTriangle, ArrowLeftRight, CheckCircle2, ChevronDown, FileSignature, PackageCheck, Pencil, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
-import { textareaClass } from '@/components/sgd/form-styles';
+import { EditarAsignacionDialog, NuevaAsignacionDialog } from '@/components/activos-ti/asignacion-formulario-dialog';
+import CerrarAsignacionDialog from '@/components/activos-ti/cerrar-asignacion-dialog';
+import CoberturaSheet from '@/components/activos-ti/cobertura-sheet';
+import { iconoEquipo } from '@/components/activos-ti/icono-equipo';
 import PageHeader from '@/components/sgd/page-header';
 import StatCard from '@/components/sgd/stat-card';
-import StatusBadge from '@/components/sgd/status-badge';
-import type { Tono } from '@/components/sgd/status-badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { claseTono } from '@/components/sgd/tono';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -38,101 +18,53 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import {
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { formatoFecha } from '@/lib/formato';
+import { cn } from '@/lib/utils';
+import type { AsignacionFila, CatalogosAsignaciones } from '@/types/asignaciones';
+
+const VIGENTES = 'vigentes';
+
+export default function Asignaciones({
     asignaciones,
-    buscarEmpleado,
-    buscarEquipo,
-    empleados,
-    equipos,
-    formatoFecha,
-    iniciales,
-} from '@/data/sgd-demo';
-import type { EstadoAsignacion } from '@/data/sgd-demo';
-
-const estados: Record<EstadoAsignacion, { label: string; tone: Tono }> = {
-    vigente: { label: 'Vigente', tone: 'success' },
-    pendiente_firma: { label: 'Pendiente de firma', tone: 'warning' },
-    devuelto: { label: 'Devuelto', tone: 'neutral' },
-};
-
-const accesoriosDisponibles = [
-    'Cargador',
-    'Mouse',
-    'Teclado',
-    'Mochila',
-    'Base / docking',
-    'Audífonos',
-    'Cable USB-C',
-    'Funda',
-];
-
-const hoyISO = (() => {
-    const hoy = new Date();
-    const mes = String(hoy.getMonth() + 1).padStart(2, '0');
-    const dia = String(hoy.getDate()).padStart(2, '0');
-
-    return `${hoy.getFullYear()}-${mes}-${dia}`;
-})();
-
-export default function Asignaciones() {
-    const [empleadoId, setEmpleadoId] = useState('');
-    const [equipoId, setEquipoId] = useState('');
-    const [accesorios, setAccesorios] = useState<string[]>(['Cargador']);
-    const [filtro, setFiltro] = useState('todas');
+    catalogos,
+}: {
+    asignaciones: AsignacionFila[];
+    catalogos: CatalogosAsignaciones;
+}) {
     const [busqueda, setBusqueda] = useState('');
+    const [estatus, setEstatus] = useState(VIGENTES);
+    const [tipo, setTipo] = useState('todos');
+    const [empresa, setEmpresa] = useState('todas');
+    const [soloCruzado, setSoloCruzado] = useState(false);
+    const [editando, setEditando] = useState<AsignacionFila | null>(null);
+    const [cerrando, setCerrando] = useState<AsignacionFila | null>(null);
 
-    const empleadosActivos = empleados.filter((e) => e.estado !== 'baja');
-    const disponibles = equipos.filter((e) => e.estado === 'disponible');
-    const empleado = buscarEmpleado(Number(empleadoId) || null);
-    const equipo = buscarEquipo(Number(equipoId) || null);
-    const equiposActuales = empleado
-        ? equipos.filter((e) => e.empleadoId === empleado.id)
-        : [];
-
-    const listado = useMemo(() => {
+    const filtradas = useMemo(() => {
         const termino = busqueda.trim().toLowerCase();
 
-        return asignaciones
-            .filter((a) => filtro === 'todas' || a.estado === filtro)
-            .filter((a) => {
-                if (termino === '') {
-                    return true;
-                }
+        return asignaciones.filter((a) => {
+            const texto = [a.folio, a.empleado.nombre, a.empleado.clave, a.equipo.etiqueta, a.equipo.descripcion, a.equipo.numero_serie]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
+            const coincideEstatus =
+                estatus === 'todas' || (estatus === VIGENTES ? a.estatus.es_vigente : a.estatus.clave === estatus);
 
-                const texto = [
-                    a.folio,
-                    buscarEmpleado(a.empleadoId)?.nombre,
-                    buscarEquipo(a.equipoId)?.etiqueta,
-                ]
-                    .join(' ')
-                    .toLowerCase();
+            return (
+                (termino === '' || texto.includes(termino)) &&
+                coincideEstatus &&
+                (tipo === 'todos' || String(a.equipo.tipo.id) === tipo) &&
+                (empresa === 'todas' || String(a.empresa_uso.id) === empresa) &&
+                (!soloCruzado || a.uso_cruzado)
+            );
+        });
+    }, [asignaciones, busqueda, estatus, tipo, empresa, soloCruzado]);
 
-                return texto.includes(termino);
-            })
-            .sort((a, b) => b.fechaEntrega.localeCompare(a.fechaEntrega));
-    }, [filtro, busqueda]);
-
-    const alternarAccesorio = (nombre: string, marcado: boolean) =>
-        setAccesorios((actual) =>
-            marcado ? [...actual, nombre] : actual.filter((a) => a !== nombre),
-        );
-
-    const generarResponsiva = () => {
-        if (!empleado || !equipo) {
-            toast.error('Selecciona un colaborador y un equipo disponible.');
-
-            return;
-        }
-
-        toast.success(
-            `Responsiva maquetada: ${equipo.etiqueta} para ${empleado.nombre}.`,
-        );
-        setEquipoId('');
-    };
-
-    const contar = (e: EstadoAsignacion) =>
-        asignaciones.filter((a) => a.estado === e).length;
+    const vigentes = asignaciones.filter((a) => a.estatus.es_vigente);
+    const cruzadas = vigentes.filter((a) => a.uso_cruzado).length;
+    const sinResponsiva = vigentes.filter((a) => !a.fecha_firma_responsiva).length;
+    const porConfirmar = vigentes.filter((a) => a.fecha_entrega_por_confirmar).length;
 
     return (
         <>
@@ -141,297 +73,245 @@ export default function Asignaciones() {
             <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
                 <PageHeader
                     title="Asignación de equipos de cómputo"
-                    description="Entrega equipos a los colaboradores, genera la responsiva para firma y registra las devoluciones."
+                    description="Entrega equipos a los colaboradores, controla responsivas y registra devoluciones, reemplazos, daños y extravíos."
+                    actions={
+                        <>
+                            <CoberturaSheet asignaciones={asignaciones} catalogos={catalogos} />
+                            <NuevaAsignacionDialog catalogos={catalogos} />
+                        </>
+                    }
                 />
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <StatCard
-                        title="Asignaciones vigentes"
-                        value={contar('vigente')}
-                        icon={CheckCircle2}
-                        tone="success"
-                    />
-                    <StatCard
-                        title="Pendientes de firma"
-                        value={contar('pendiente_firma')}
-                        hint="Responsiva sin firmar"
-                        icon={FileSignature}
-                        tone="warning"
-                    />
+                    <StatCard title="Asignaciones vigentes" value={vigentes.length} hint={`${asignaciones.length} registradas en total`} icon={CheckCircle2} tone="success" />
+                    <StatCard title="Uso cruzado" value={cruzadas} hint="Equipo de otra empresa" icon={ArrowLeftRight} tone="info" />
+                    <StatCard title="Responsivas sin firmar" value={sinResponsiva} hint="De asignaciones vigentes" icon={FileSignature} tone="warning" />
                     <StatCard
                         title="Equipos disponibles"
-                        value={disponibles.length}
+                        value={catalogos.equipos_disponibles.length}
                         hint="Listos para asignar"
                         icon={PackageCheck}
-                        tone="info"
-                    />
-                    <StatCard
-                        title="Devoluciones del año"
-                        value={contar('devuelto')}
-                        icon={RotateCcw}
                     />
                 </div>
 
-                <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
-                    <Card className="h-fit">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-base">
-                                <ArrowLeftRight className="size-4" />
-                                Nueva asignación
-                            </CardTitle>
-                            <CardDescription>
-                                Solo se muestran equipos con estado disponible.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-5">
-                            <div className="grid gap-2">
-                                <Label>Colaborador</Label>
-                                <Select value={empleadoId} onValueChange={setEmpleadoId}>
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Selecciona un colaborador" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {empleadosActivos.map((e) => (
-                                            <SelectItem key={e.id} value={String(e.id)}>
-                                                {e.nombre}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                {porConfirmar > 0 && (
+                    <p className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2 text-sm text-amber-700 dark:text-amber-400">
+                        <AlertTriangle className="size-4 shrink-0" />
+                        {porConfirmar} {porConfirmar === 1 ? 'asignación tiene' : 'asignaciones tienen'} la fecha de entrega por confirmar.
+                        Corrígela con «Editar».
+                    </p>
+                )}
 
-                            {empleado && (
-                                <div className="flex items-start gap-3 rounded-lg border bg-muted/30 p-3">
-                                    <Avatar className="size-10">
-                                        <AvatarFallback className="text-xs">
-                                            {iniciales(empleado.nombre)}
-                                        </AvatarFallback>
-                                    </Avatar>
-                                    <div className="min-w-0 flex-1 text-sm">
-                                        <p className="truncate font-medium">{empleado.nombre}</p>
-                                        <p className="truncate text-xs text-muted-foreground">
-                                            {empleado.puesto} · {empleado.departamento}
-                                        </p>
-                                        <p className="mt-2 text-xs text-muted-foreground">
-                                            {equiposActuales.length === 0
-                                                ? 'Sin equipos asignados actualmente.'
-                                                : `Tiene a su cargo: ${equiposActuales.map((e) => e.etiqueta).join(', ')}`}
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="grid gap-2">
-                                <Label>Equipo</Label>
-                                <Select value={equipoId} onValueChange={setEquipoId}>
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Selecciona un equipo disponible" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {disponibles.map((e) => (
-                                            <SelectItem key={e.id} value={String(e.id)}>
-                                                {e.etiqueta} · {e.marca} {e.modelo}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {equipo && (
-                                    <p className="text-xs text-muted-foreground">
-                                        {equipo.especificaciones} · {equipo.sede}
-                                    </p>
-                                )}
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="asg-fecha">Fecha de entrega</Label>
-                                <Input id="asg-fecha" type="date" defaultValue={hoyISO} />
-                            </div>
-
-                            <div className="grid gap-3">
-                                <Label>Accesorios entregados</Label>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {accesoriosDisponibles.map((nombre) => {
-                                        const id = `acc-${nombre}`;
+                <Card className="gap-0 py-0">
+                    <div className="flex flex-col gap-3 border-b p-4 xl:flex-row xl:items-center">
+                        <div className="relative flex-1">
+                            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                                value={busqueda}
+                                onChange={(e) => setBusqueda(e.target.value)}
+                                placeholder="Buscar por folio, colaborador, clave, etiqueta o serie"
+                                className="pl-9"
+                            />
+                        </div>
+                        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                            <Select value={estatus} onValueChange={setEstatus}>
+                                <SelectTrigger className="w-full sm:w-40">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={VIGENTES}>Vigentes</SelectItem>
+                                    <SelectItem value="todas">Todas</SelectItem>
+                                    {catalogos.estatus.map((s) => (
+                                        <SelectItem key={s.clave} value={s.clave}>
+                                            {s.nombre}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <Select value={tipo} onValueChange={setTipo}>
+                                <SelectTrigger className="w-full sm:w-44">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="todos">Todos los tipos</SelectItem>
+                                    {catalogos.tipos.map((t) => {
+                                        const Icono = iconoEquipo(t.icono);
 
                                         return (
-                                            <div key={nombre} className="flex items-center gap-2">
-                                                <Checkbox
-                                                    id={id}
-                                                    checked={accesorios.includes(nombre)}
-                                                    onCheckedChange={(v) =>
-                                                        alternarAccesorio(nombre, v === true)
-                                                    }
-                                                />
-                                                <Label htmlFor={id} className="text-sm font-normal">
-                                                    {nombre}
-                                                </Label>
-                                            </div>
+                                            <SelectItem key={t.id} value={String(t.id)}>
+                                                <Icono />
+                                                {t.nombre}
+                                            </SelectItem>
                                         );
                                     })}
-                                </div>
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="asg-notas">Observaciones</Label>
-                                <textarea
-                                    id="asg-notas"
-                                    className={textareaClass}
-                                    placeholder="Estado físico del equipo, detalles de la entrega…"
-                                />
-                            </div>
-                        </CardContent>
-                        <CardFooter className="flex-col gap-2">
-                            <Button className="w-full" onClick={generarResponsiva}>
-                                <FileSignature />
-                                Generar responsiva
+                                </SelectContent>
+                            </Select>
+                            <Select value={empresa} onValueChange={setEmpresa}>
+                                <SelectTrigger className="w-full sm:w-48">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="todas">Toda empresa de uso</SelectItem>
+                                    {catalogos.empresas.map((e) => (
+                                        <SelectItem key={e.id} value={String(e.id)}>
+                                            Uso: {e.nombre}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <Button
+                                type="button"
+                                variant={soloCruzado ? 'default' : 'outline'}
+                                aria-pressed={soloCruzado}
+                                onClick={() => setSoloCruzado((v) => !v)}
+                            >
+                                <ArrowLeftRight />
+                                Uso cruzado
                             </Button>
-                            <p className="text-center text-xs text-muted-foreground">
-                                Se genera un folio ASG y el equipo pasa a estado
-                                asignado.
-                            </p>
-                        </CardFooter>
-                    </Card>
+                        </div>
+                    </div>
 
-                    <div className="flex flex-col gap-6">
-                        <Card className="gap-0 py-0">
-                            <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center">
-                                <div className="relative flex-1">
-                                    <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                                    <Input
-                                        value={busqueda}
-                                        onChange={(e) => setBusqueda(e.target.value)}
-                                        placeholder="Buscar por folio, colaborador o etiqueta"
-                                        className="pl-9"
-                                    />
-                                </div>
-                                <ToggleGroup
-                                    type="single"
-                                    variant="outline"
-                                    value={filtro}
-                                    onValueChange={(v) => setFiltro(v || 'todas')}
-                                    className="flex-wrap"
-                                >
-                                    <ToggleGroupItem value="todas" className="px-3">Todas</ToggleGroupItem>
-                                    <ToggleGroupItem value="vigente" className="px-3">Vigentes</ToggleGroupItem>
-                                    <ToggleGroupItem value="pendiente_firma" className="px-3">Por firmar</ToggleGroupItem>
-                                    <ToggleGroupItem value="devuelto" className="px-3">Devueltas</ToggleGroupItem>
-                                </ToggleGroup>
-                            </div>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground uppercase">
-                                            <th className="px-4 py-3 font-medium">Folio</th>
-                                            <th className="px-4 py-3 font-medium">Colaborador</th>
-                                            <th className="px-4 py-3 font-medium">Equipo</th>
-                                            <th className="hidden px-4 py-3 font-medium md:table-cell">Entrega</th>
-                                            <th className="px-4 py-3 font-medium">Estado</th>
-                                            <th className="px-4 py-3 text-right font-medium">Acción</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {listado.map((a) => {
-                                            const emp = buscarEmpleado(a.empleadoId);
-                                            const eq = buscarEquipo(a.equipoId);
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead>
+                                <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground uppercase">
+                                    <th className="px-4 py-3 font-medium">Folio</th>
+                                    <th className="px-4 py-3 font-medium">Colaborador</th>
+                                    <th className="px-4 py-3 font-medium">Equipo</th>
+                                    <th className="hidden px-4 py-3 font-medium md:table-cell">Entrega</th>
+                                    <th className="hidden px-4 py-3 font-medium lg:table-cell">Responsiva</th>
+                                    <th className="px-4 py-3 font-medium">Estatus</th>
+                                    <th className="px-4 py-3 text-right font-medium">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filtradas.map((a) => (
+                                    <Fila key={a.id} asignacion={a} onEditar={() => setEditando(a)} onCerrar={() => setCerrando(a)} />
+                                ))}
+                                {filtradas.length === 0 && (
+                                    <tr>
+                                        <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
+                                            {asignaciones.length === 0
+                                                ? 'Aún no hay asignaciones. Usa «Nueva asignación» o ejecuta el AsignacionesSeeder.'
+                                                : 'No hay asignaciones que coincidan con los filtros.'}
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
 
-                                            return (
-                                                <tr key={a.id} className="border-b last:border-0 hover:bg-muted/30">
-                                                    <td className="px-4 py-3 font-mono text-xs">{a.folio}</td>
-                                                    <td className="px-4 py-3">
-                                                        <p className="font-medium">{emp?.nombre}</p>
-                                                        <p className="text-xs text-muted-foreground">{emp?.departamento}</p>
-                                                    </td>
-                                                    <td className="px-4 py-3">
-                                                        <p className="font-mono text-xs">{eq?.etiqueta}</p>
-                                                        <p className="text-xs text-muted-foreground">
-                                                            {eq?.marca} {eq?.modelo}
-                                                        </p>
-                                                    </td>
-                                                    <td className="hidden px-4 py-3 text-muted-foreground tabular-nums md:table-cell">
-                                                        {formatoFecha(a.fechaEntrega)}
-                                                    </td>
-                                                    <td className="px-4 py-3">
-                                                        <StatusBadge tone={estados[a.estado].tone}>
-                                                            {estados[a.estado].label}
-                                                        </StatusBadge>
-                                                    </td>
-                                                    <td className="px-4 py-3 text-right">
-                                                        {a.estado === 'pendiente_firma' && (
-                                                            <Button size="sm" variant="outline">Firmar</Button>
-                                                        )}
-                                                        {a.estado === 'vigente' && (
-                                                            <Button size="sm" variant="ghost">Devolución</Button>
-                                                        )}
-                                                        {a.estado === 'devuelto' && (
-                                                            <span className="text-xs text-muted-foreground">
-                                                                {a.fechaDevolucion && formatoFecha(a.fechaDevolucion)}
-                                                            </span>
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                        {listado.length === 0 && (
-                                            <tr>
-                                                <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
-                                                    No hay asignaciones con esos filtros.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </Card>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-xs text-muted-foreground">
+                        <span>
+                            Mostrando {filtradas.length} de {asignaciones.length} asignaciones
+                        </span>
+                        <span className="flex gap-4">
+                            <Link href="/capital-humano/empleados" className="underline-offset-4 hover:underline">
+                                Empleados →
+                            </Link>
+                            <Link href="/activos-ti/equipos" className="underline-offset-4 hover:underline">
+                                Inventario →
+                            </Link>
+                        </span>
+                    </div>
+                </Card>
+            </div>
 
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-base">
-                                    <History className="size-4" />
-                                    Movimientos recientes
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <ol className="relative space-y-5 border-l pl-6">
-                                    {[...asignaciones]
-                                        .sort((a, b) => b.fechaEntrega.localeCompare(a.fechaEntrega))
-                                        .slice(0, 5)
-                                        .map((a) => {
-                                            const Icono =
-                                                a.estado === 'devuelto'
-                                                    ? RotateCcw
-                                                    : a.estado === 'pendiente_firma'
-                                                      ? Clock3
-                                                      : Laptop;
+            <EditarAsignacionDialog asignacion={editando} catalogos={catalogos} alCerrar={() => setEditando(null)} />
+            <CerrarAsignacionDialog asignacion={cerrando} catalogos={catalogos} alCerrar={() => setCerrando(null)} />
+        </>
+    );
+}
 
-                                            return (
-                                                <li key={a.id} className="relative">
-                                                    <span className="absolute top-0.5 -left-[35px] flex size-6 items-center justify-center rounded-full border bg-background">
-                                                        <Icono className="size-3" />
-                                                    </span>
-                                                    <p className="text-sm">
-                                                        <span className="font-medium">
-                                                            {buscarEquipo(a.equipoId)?.etiqueta}
-                                                        </span>{' '}
-                                                        {a.estado === 'devuelto' ? 'devuelto por' : 'entregado a'}{' '}
-                                                        <span className="inline-flex items-center gap-1 font-medium">
-                                                            <UserRound className="size-3" />
-                                                            {buscarEmpleado(a.empleadoId)?.nombre}
-                                                        </span>
-                                                    </p>
-                                                    <p className="text-xs text-muted-foreground">
-                                                        {formatoFecha(a.fechaDevolucion ?? a.fechaEntrega)} · {a.folio} ·{' '}
-                                                        {a.accesorios.join(', ')}
-                                                    </p>
-                                                </li>
-                                            );
-                                        })}
-                                </ol>
-                            </CardContent>
-                        </Card>
+function Fila({ asignacion: a, onEditar, onCerrar }: { asignacion: AsignacionFila; onEditar: () => void; onCerrar: () => void }) {
+    const Icono = iconoEquipo(a.equipo.tipo.icono);
+    const claseEstatus = cn(
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset',
+        claseTono(a.estatus.color),
+    );
+
+    return (
+        <tr className={cn('border-b last:border-0 hover:bg-muted/30', !a.estatus.es_vigente && 'text-muted-foreground')}>
+            <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{a.folio}</td>
+            <td className="px-4 py-3">
+                <p className="font-medium text-foreground">{a.empleado.nombre}</p>
+                <p className="text-xs text-muted-foreground">
+                    <span className="font-mono">{a.empleado.clave}</span> · {a.empresa_uso.nombre}
+                    {!a.empleado.activo && <span className="ml-1 text-red-600 dark:text-red-400">(baja)</span>}
+                </p>
+            </td>
+            <td className="px-4 py-3">
+                <div className="flex items-start gap-2">
+                    <Icono className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0">
+                        <p>
+                            <span className="font-mono text-xs">{a.equipo.etiqueta}</span> {a.equipo.descripcion}
+                        </p>
+                        <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                            <span>Propietaria: {a.equipo.empresa.nombre}</span>
+                            {a.uso_cruzado && (
+                                <span className="rounded bg-sky-500/10 px-1.5 text-sky-700 dark:text-sky-400">Uso cruzado</span>
+                            )}
+                        </p>
+                        {a.accesorios.length > 0 && <p className="truncate text-xs text-muted-foreground">+ {a.accesorios.join(', ')}</p>}
                     </div>
                 </div>
-            </div>
-        </>
+            </td>
+            <td className="hidden px-4 py-3 whitespace-nowrap tabular-nums md:table-cell">
+                {formatoFecha(a.fecha_entrega)}
+                {a.fecha_entrega_por_confirmar && (
+                    <span className="mt-0.5 block text-xs text-amber-600 dark:text-amber-400">Por confirmar</span>
+                )}
+                {a.fecha_fin && <span className="mt-0.5 block text-xs text-muted-foreground">Cierre: {formatoFecha(a.fecha_fin)}</span>}
+            </td>
+            <td className="hidden px-4 py-3 whitespace-nowrap lg:table-cell">
+                {a.fecha_firma_responsiva ? (
+                    <span className="text-xs text-muted-foreground">Firmada {formatoFecha(a.fecha_firma_responsiva)}</span>
+                ) : a.estatus.es_vigente ? (
+                    <span className="text-xs font-medium text-amber-600 dark:text-amber-400">Pendiente</span>
+                ) : (
+                    <span className="text-xs text-muted-foreground">—</span>
+                )}
+            </td>
+            <td className="px-4 py-3">
+                {a.estatus.es_vigente ? (
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <button
+                                type="button"
+                                onClick={onCerrar}
+                                className={cn(
+                                    claseEstatus,
+                                    'transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                                )}
+                            >
+                                {a.estatus.nombre}
+                                <ChevronDown className="size-3" />
+                            </button>
+                        </TooltipTrigger>
+                        <TooltipContent>Clic para registrar devolución, reemplazo, daño o extravío</TooltipContent>
+                    </Tooltip>
+                ) : (
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <span className={claseEstatus} tabIndex={0}>
+                                {a.estatus.nombre}
+                            </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-64">
+                            {a.fecha_fin ? `${formatoFecha(a.fecha_fin)}` : 'Cerrada'}
+                            {a.motivo_fin ? ` · ${a.motivo_fin}` : ''}
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+            </td>
+            <td className="px-4 py-3 text-right">
+                <Button variant="outline" size="sm" onClick={onEditar}>
+                    <Pencil />
+                    Editar
+                </Button>
+            </td>
+        </tr>
     );
 }
 

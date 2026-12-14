@@ -37,6 +37,8 @@ class EquipoController extends Controller
                 'modelo.marca:id,nombre',
                 'empresa:id,nombre',
                 'estado:id,clave,nombre,color,permite_asignar,cuenta_en_inventario',
+                'asignacionVigente:id,folio,equipo_vigente_id,empleado_id,fecha_entrega',
+                'asignacionVigente.empleado:id,clave,nombres,apellido_paterno,apellido_materno',
             ])
             ->join('tipos_equipo', 'tipos_equipo.id', '=', 'equipos.tipo_equipo_id')
             ->orderBy('tipos_equipo.orden')
@@ -62,6 +64,12 @@ class EquipoController extends Controller
                 'garantia_hasta' => $e->garantia_hasta?->toDateString(),
                 'costo' => $e->costo !== null ? (float) $e->costo : null,
                 'observaciones' => $e->observaciones,
+                'asignado_a' => $e->asignacionVigente ? [
+                    'folio' => $e->asignacionVigente->folio,
+                    'clave' => $e->asignacionVigente->empleado->clave,
+                    'nombre' => $e->asignacionVigente->empleado->nombre_completo,
+                    'desde' => $e->asignacionVigente->fecha_entrega->toDateString(),
+                ] : null,
             ]),
             'catalogos' => [
                 'tipos' => TipoEquipo::query()

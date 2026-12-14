@@ -61,7 +61,7 @@ export default function Equipos({
         const termino = busqueda.trim().toLowerCase();
 
         return equipos.filter((e) => {
-            const texto = [e.etiqueta, e.marca, e.modelo, e.numero_parte, e.numero_serie, e.imei_1, e.numero_linea, e.observaciones]
+            const texto = [e.etiqueta, e.marca, e.modelo, e.numero_parte, e.numero_serie, e.imei_1, e.numero_linea, e.observaciones, e.asignado_a?.nombre, e.asignado_a?.clave]
                 .filter(Boolean)
                 .join(' ')
                 .toLowerCase();
@@ -108,7 +108,7 @@ export default function Equipos({
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <StatCard title="En inventario" value={inventario.length} hint={`${equipos.length} registrados en total`} icon={Boxes} />
                     <StatCard title="Disponibles" value={contarEstado('disponible')} hint="Listos para asignar" icon={PackageCheck} tone="success" />
-                    <StatCard title="En uso" value={contarEstado('en_uso')} hint="Con un colaborador" icon={CheckCircle2} tone="info" />
+                    <StatCard title="En uso" value={contarEstado('en_uso')} hint="Con asignación vigente" icon={CheckCircle2} tone="info" />
                     <StatCard title="Requieren atención" value={atencion} hint="En reparación o dañados" icon={Wrench} tone="warning" />
                 </div>
 
@@ -127,7 +127,7 @@ export default function Equipos({
                             <Input
                                 value={busqueda}
                                 onChange={(e) => setBusqueda(e.target.value)}
-                                placeholder="Buscar por etiqueta, marca, modelo, serie, IMEI o línea"
+                                placeholder="Buscar por etiqueta, marca, modelo, serie, IMEI, línea o responsable"
                                 className="pl-9"
                             />
                         </div>
@@ -240,8 +240,9 @@ function TablaEquipos({ equipos, editar, cambiarEstado }: { equipos: EquipoFila[
                     <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground uppercase">
                         <th className="px-4 py-3 font-medium">Equipo</th>
                         <th className="hidden px-4 py-3 font-medium md:table-cell">Serie / IMEI / Línea</th>
+                        <th className="hidden px-4 py-3 font-medium lg:table-cell">Asignado a</th>
                         <th className="hidden px-4 py-3 font-medium lg:table-cell">Empresa</th>
-                        <th className="hidden px-4 py-3 font-medium lg:table-cell">Registro</th>
+                        <th className="hidden px-4 py-3 font-medium 2xl:table-cell">Registro</th>
                         <th className="hidden px-4 py-3 font-medium xl:table-cell">Garantía</th>
                         <th className="px-4 py-3 font-medium">Estado</th>
                         <th className="px-4 py-3 text-right font-medium">Acción</th>
@@ -277,8 +278,20 @@ function TablaEquipos({ equipos, editar, cambiarEstado }: { equipos: EquipoFila[
                                 <td className="hidden px-4 py-3 font-mono text-xs text-muted-foreground md:table-cell">
                                     <Identificadores equipo={e} />
                                 </td>
+                                <td className="hidden px-4 py-3 lg:table-cell">
+                                    {e.asignado_a ? (
+                                        <div className="min-w-0">
+                                            <p className="truncate">{e.asignado_a.nombre}</p>
+                                            <p className="truncate text-xs text-muted-foreground">
+                                                <span className="font-mono">{e.asignado_a.folio}</span> · desde {formatoFecha(e.asignado_a.desde)}
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <span className="text-xs text-muted-foreground">—</span>
+                                    )}
+                                </td>
                                 <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground lg:table-cell">{e.empresa.nombre}</td>
-                                <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums lg:table-cell">
+                                <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums 2xl:table-cell">
                                     {formatoFecha(e.fecha_registro)}
                                 </td>
                                 <td
@@ -337,7 +350,9 @@ function TarjetaEquipo({ equipo: e, editar, cambiarEstado }: { equipo: EquipoFil
                 </div>
             </div>
             <div className="mt-auto flex items-center justify-between gap-2 border-t pt-3">
-                <span className="truncate text-xs text-muted-foreground">{e.empresa.nombre}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                    {e.asignado_a ? `Asignado a ${e.asignado_a.nombre}` : e.empresa.nombre}
+                </span>
                 <Button variant="outline" size="sm" onClick={() => editar(e)}>
                     <Pencil />
                     Editar
