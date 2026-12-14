@@ -125,6 +125,12 @@ class Asignacion extends Model
         return $this->belongsToMany(Accesorio::class, 'asignacion_accesorio')->withPivot('cantidad');
     }
 
+    /** @return BelongsToMany<Comodato, $this> */
+    public function comodatos(): BelongsToMany
+    {
+        return $this->belongsToMany(Comodato::class, 'asignacion_comodato');
+    }
+
     /** @return BelongsTo<User, $this> */
     public function registradoPor(): BelongsTo
     {

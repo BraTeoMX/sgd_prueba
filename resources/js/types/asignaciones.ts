@@ -32,6 +32,8 @@ export type AsignacionFila = {
     motivo_fin: string | null;
     accesorios: string[];
     observaciones: string | null;
+    /** Comodato vigente (generado o firmado) que incluye esta asignación. */
+    comodato: { folio: string; estatus: 'generado' | 'firmado' | 'cancelado' } | null;
 };
 
 export type EmpleadoAsignable = {

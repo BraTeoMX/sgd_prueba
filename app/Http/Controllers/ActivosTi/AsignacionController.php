@@ -41,6 +41,7 @@ class AsignacionController extends Controller
                 'empresaUso:id,nombre',
                 'estatus:id,clave,nombre,color,es_vigente',
                 'accesorios:id,nombre',
+                'comodatos' => fn ($q) => $q->vigentes()->select('comodatos.id', 'folio', 'estatus'),
             ])
             ->orderByDesc('consecutivo')
             ->get();
@@ -90,6 +91,7 @@ class AsignacionController extends Controller
                 'motivo_fin' => $a->motivo_fin,
                 'accesorios' => $a->accesorios->pluck('nombre'),
                 'observaciones' => $a->observaciones,
+                'comodato' => $a->comodatos->first()?->only(['folio', 'estatus']),
             ]),
             'catalogos' => [
                 'empleados' => $empleados->map(fn (Empleado $e): array => [

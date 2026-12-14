@@ -323,13 +323,36 @@
     padding-left: 0;
 }
 
+/* Comentarios a mano */
+/* Ocupa el espacio libre de la hoja, con renglones cada 8 mm. */
+.cmd-comentarios {
+    flex: 1;
+    min-height: 24mm;
+    max-height: 72mm;
+    border: 1px solid #000;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(8mm - 1px),
+        #999 calc(8mm - 1px),
+        #999 8mm
+    );
+    background-clip: content-box;
+    padding: 0 8px 4px;
+}
+
+.cmd-recepcion {
+    margin-top: 6px;
+    font-style: italic;
+}
+
 /* Firmas */
 .cmd-firmas {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 10mm;
     margin-top: auto;
-    padding-top: 18mm;
+    padding-top: 12mm;
 }
 
 .cmd-firma {
@@ -358,14 +381,19 @@
 }
 
 .cmd-distribucion {
-    margin: 8mm 0 0;
+    margin: 4mm 0 0;
     font-size: 7.5pt;
     color: #444;
 }
 
+.cmd-folio {
+    font-weight: 700;
+}
+
 .cmd-pie {
+    display: flex;
+    justify-content: space-between;
     padding-top: 4px;
-    text-align: right;
     font-size: 9pt;
     font-style: italic;
 }

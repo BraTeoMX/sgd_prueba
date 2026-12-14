@@ -232,7 +232,21 @@ function Fila({ asignacion: a, onEditar, onCerrar }: { asignacion: AsignacionFil
 
     return (
         <tr className={cn('border-b last:border-0 hover:bg-muted/30', !a.estatus.es_vigente && 'text-muted-foreground')}>
-            <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{a.folio}</td>
+            <td className="px-4 py-3 whitespace-nowrap">
+                <p className="font-mono text-xs">{a.folio}</p>
+                {a.comodato && (
+                    <Link
+                        href={`/activos-ti/comodatos?buscar=${encodeURIComponent(a.comodato.folio)}`}
+                        className={cn(
+                            'mt-1 inline-flex rounded px-1.5 font-mono text-[11px] ring-1 ring-inset hover:underline',
+                            claseTono(a.comodato.estatus === 'firmado' ? 'success' : 'warning'),
+                        )}
+                        title={a.comodato.estatus === 'firmado' ? 'Comodato firmado' : 'Comodato pendiente de firma'}
+                    >
+                        {a.comodato.folio}
+                    </Link>
+                )}
+            </td>
             <td className="px-4 py-3">
                 <p className="font-medium text-foreground">{a.empleado.nombre}</p>
                 <p className="text-xs text-muted-foreground">
@@ -307,7 +321,7 @@ function Fila({ asignacion: a, onEditar, onCerrar }: { asignacion: AsignacionFil
             </td>
             <td className="px-4 py-3 text-right">
                 <div className="flex justify-end gap-2">
-                    {a.estatus.es_vigente && (
+                    {a.estatus.es_vigente && !a.comodato && (
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button variant="outline" size="sm" asChild>

@@ -41,6 +41,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('asignaciones/{asignacion}', [AsignacionController::class, 'update'])->name('asignaciones.update');
         Route::patch('asignaciones/{asignacion}/cerrar', [AsignacionController::class, 'cerrar'])->name('asignaciones.cerrar');
         Route::get('comodatos', [ComodatoController::class, 'index'])->name('comodatos.index');
+        Route::post('comodatos', [ComodatoController::class, 'store'])->name('comodatos.store');
+        Route::post('comodatos/{comodato}/firmado', [ComodatoController::class, 'firmado'])->name('comodatos.firmado');
+        Route::get('comodatos/{comodato}/archivo', [ComodatoController::class, 'archivo'])->name('comodatos.archivo');
+        Route::patch('comodatos/{comodato}/cancelar', [ComodatoController::class, 'cancelar'])->name('comodatos.cancelar');
     });
 
     // Compras

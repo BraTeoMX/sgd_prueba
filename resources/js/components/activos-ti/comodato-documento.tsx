@@ -4,6 +4,8 @@ import type { PlantillaComodato } from '@/lib/plantillas-comodato';
 import type { AsignacionComodato, EquipoComodato } from '@/types/comodatos';
 
 export type DatosComodato = {
+    /** Folio CMD-…; null mientras es vista previa (se asigna al guardar). */
+    folio: string | null;
     plantilla: PlantillaComodato;
     razonSocial: string;
     rfc: string | null;
@@ -16,10 +18,10 @@ export type DatosComodato = {
     asignaciones: AsignacionComodato[];
 };
 
-const TOTAL_PAGINAS = 2;
+const TOTAL_PAGINAS = 1;
 
 /**
- * Formato de comodato en dos hojas tamaño carta, con el encabezado
+ * Formato de comodato en una hoja tamaño carta, con el encabezado
  * establecido en el procedimiento de Control Documental (PRMC-01).
  */
 export default function ComodatoDocumento({ datos }: { datos: DatosComodato }) {
@@ -30,6 +32,7 @@ export default function ComodatoDocumento({ datos }: { datos: DatosComodato }) {
     }
 
     const folios = datos.asignaciones.map((a) => a.folio).join(', ');
+    const folio = datos.folio ?? `CMD-${datos.plantilla.clave}-${datos.fecha.slice(0, 4)}-____`;
     const observaciones = datos.asignaciones
         .filter((a) => a.observaciones)
         .map((a) => `${a.equipo.etiqueta}: ${a.observaciones}`)
@@ -37,32 +40,28 @@ export default function ComodatoDocumento({ datos }: { datos: DatosComodato }) {
 
     return (
         <div className="cmd-documento">
-            {/* ---------- Hoja 1 ---------- */}
             <Hoja datos={datos} pagina={1}>
-                <h2 className="cmd-titulo">Contrato de comodato de equipo de cómputo y comunicación</h2>
+                <h2 className="cmd-titulo">Comodato de equipo de cómputo y comunicación</h2>
 
                 <table className="cmd-tabla cmd-meta">
                     <tbody>
                         <tr>
+                            <th>Folio</th>
+                            <td className="cmd-mono cmd-folio">{folio}</td>
+                            <th>Asignación</th>
+                            <td className="cmd-mono">{folios}</td>
+                        </tr>
+                        <tr>
                             <th>Lugar y fecha</th>
-                            <td>
+                            <td colSpan={3}>
                                 {datos.lugar || '________________'}, a {fechaLarga(datos.fecha)}
                             </td>
-                            <th>No. de control</th>
-                            <td className="cmd-mono">{folios}</td>
                         </tr>
                     </tbody>
                 </table>
 
-                <p className="cmd-parrafo">
-                    Contrato de comodato que celebran, por una parte, <b>{datos.razonSocial}</b>
-                    {datos.rfc ? `, con RFC ${datos.rfc},` : ''} en lo sucesivo «EL COMODANTE», representada en este acto
-                    por <b>{datos.entregaNombre || '________________'}</b>
-                    {datos.entregaCargo ? `, ${datos.entregaCargo}` : ''}; y por la otra, <b>{empleado.nombre}</b>, en lo
-                    sucesivo «EL COMODATARIO», al tenor de las siguientes declaraciones y cláusulas.
-                </p>
 
-                <h3 className="cmd-seccion">I. Datos del comodatario</h3>
+                <h3 className="cmd-seccion">I. Datos del colaborador</h3>
                 <table className="cmd-tabla">
                     <tbody>
                         <tr>
@@ -88,7 +87,7 @@ export default function ComodatoDocumento({ datos }: { datos: DatosComodato }) {
                     </tbody>
                 </table>
 
-                <h3 className="cmd-seccion">II. Equipo entregado en comodato</h3>
+                <h3 className="cmd-seccion">II. Equipo entregado</h3>
                 <table className="cmd-tabla cmd-equipos">
                     <thead>
                         <tr>
@@ -131,73 +130,17 @@ export default function ComodatoDocumento({ datos }: { datos: DatosComodato }) {
                     </tbody>
                 </table>
 
-                <h3 className="cmd-seccion">III. Declaraciones</h3>
-                <ol className="cmd-lista cmd-romanos">
-                    <li>
-                        Declara EL COMODANTE que es legítimo propietario del equipo descrito en este documento y que es su voluntad
-                        concederlo en uso gratuito a EL COMODATARIO como herramienta de trabajo.
-                    </li>
-                    <li>
-                        Declara EL COMODATARIO que recibe el equipo y sus accesorios en el estado descrito, a su entera satisfacción,
-                        y que conoce su funcionamiento básico.
-                    </li>
-                </ol>
-            </Hoja>
+                <h3 className="cmd-seccion">III. Comentarios</h3>
+                <div className="cmd-comentarios" />
 
-            {/* ---------- Hoja 2 ---------- */}
-            <Hoja datos={datos} pagina={2}>
-                <h3 className="cmd-seccion">IV. Cláusulas</h3>
-                <ol className="cmd-lista cmd-clausulas">
-                    <li>
-                        <b>PRIMERA. Objeto.</b> EL COMODANTE entrega en comodato, es decir, en préstamo de uso gratuito, el equipo
-                        descrito en el presente contrato, sin transmitir su propiedad. El equipo y la información que contenga son
-                        propiedad de EL COMODANTE.
-                    </li>
-                    <li>
-                        <b>SEGUNDA. Uso.</b> EL COMODATARIO usará el equipo únicamente para desempeñar las funciones de su puesto. No
-                        podrá prestarlo, rentarlo, venderlo, empeñarlo ni cederlo a terceros, ni destinarlo a fines personales o
-                        ilícitos.
-                    </li>
-                    <li>
-                        <b>TERCERA. Cuidado y conservación.</b> EL COMODATARIO se obliga a cuidar el equipo con la diligencia
-                        necesaria, a mantenerlo limpio y protegido, y a no abrirlo, repararlo ni modificar sus componentes por cuenta
-                        propia. Responderá por los daños causados por mal uso, negligencia o descuido; el desgaste natural derivado
-                        del uso normal no le será imputable.
-                    </li>
-                    <li>
-                        <b>CUARTA. Software e información.</b> EL COMODATARIO no instalará programas sin licencia o no autorizados por
-                        el área de Sistemas, no desactivará las medidas de seguridad ni modificará la configuración del equipo, y
-                        observará las políticas de seguridad de la información de EL COMODANTE.
-                    </li>
-                    <li>
-                        <b>QUINTA. Fallas, robo o extravío.</b> Cualquier falla se reportará al área de Sistemas. En caso de robo o
-                        extravío, EL COMODATARIO dará aviso a más tardar dentro de las 24 horas siguientes y, si se trata de robo,
-                        presentará la denuncia ante la autoridad competente y entregará copia de ella a EL COMODANTE.
-                    </li>
-                    <li>
-                        <b>SEXTA. Revisión.</b> EL COMODANTE podrá revisar, actualizar o dar mantenimiento al equipo en cualquier
-                        momento, y EL COMODATARIO lo pondrá a su disposición cuando se le solicite.
-                    </li>
-                    <li>
-                        <b>SÉPTIMA. Vigencia y devolución.</b> El presente comodato estará vigente mientras subsista la relación
-                        laboral o hasta que EL COMODANTE requiera el equipo. Al terminar la relación laboral, por cambio de puesto o
-                        a solicitud de EL COMODANTE, EL COMODATARIO devolverá el equipo y sus accesorios en el estado en que los
-                        recibió, salvo el desgaste natural, y se dejará constancia de la devolución.
-                    </li>
-                    <li>
-                        <b>OCTAVA. Legislación aplicable.</b> Para la interpretación y cumplimiento de este contrato se aplicarán las
-                        disposiciones relativas al comodato del Código Civil Federal y la demás legislación aplicable.
-                    </li>
-                </ol>
-
-                <p className="cmd-parrafo">
-                    Leído el presente contrato y enteradas las partes de su contenido y alcance, lo firman por duplicado en{' '}
-                    {datos.lugar || '________________'}, a {fechaLarga(datos.fecha)}.
+                <p className="cmd-parrafo cmd-recepcion">
+                    Recibo el equipo y los accesorios descritos, en el estado indicado, en préstamo para el desempeño de mis funciones,
+                    conforme a lo establecido en mi contrato de confidencialidad.
                 </p>
 
                 <div className="cmd-firmas">
-                    <Firma rol="El comodante (entrega)" nombre={datos.entregaNombre} detalle={[datos.entregaCargo, datos.razonSocial]} />
-                    <Firma rol="El comodatario (recibe)" nombre={empleado.nombre} detalle={[empleado.puesto, empleado.clave]} />
+                    <Firma rol="Entrega" nombre={datos.entregaNombre} detalle={[datos.entregaCargo, datos.razonSocial]} />
+                    <Firma rol="Recibe" nombre={empleado.nombre} detalle={[empleado.puesto, empleado.clave]} />
                     <Firma rol="Gerente General" nombre={datos.gerenteNombre} detalle={[datos.razonSocial]} />
                 </div>
 
@@ -260,7 +203,10 @@ function Hoja({ datos, pagina, children }: { datos: DatosComodato; pagina: numbe
             <div className="cmd-cuerpo">{children}</div>
 
             <footer className="cmd-pie">
-                {p.codigo} REV {p.revision}
+                <span>{datos.folio ?? ''}</span>
+                <span>
+                    {p.codigo} REV {p.revision}
+                </span>
             </footer>
         </section>
     );
