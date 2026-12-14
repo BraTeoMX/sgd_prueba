@@ -5,6 +5,7 @@ import {
     FileSignature,
     LayoutGrid,
     MonitorSmartphone,
+    UserCog,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -58,6 +59,11 @@ const navGroups: NavGroup[] = [
                 title: 'Comodatos',
                 href: '/activos-ti/comodatos',
                 icon: FileSignature,
+            },
+            {
+                title: 'Recursos por colaborador',
+                href: '/activos-ti/recursos',
+                icon: UserCog,
             },
         ],
     },

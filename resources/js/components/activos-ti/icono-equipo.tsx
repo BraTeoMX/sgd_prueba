@@ -1,4 +1,4 @@
-import { Laptop, Monitor, MonitorSmartphone, Printer, Router, Server, Smartphone, Tablet } from 'lucide-react';
+import { Cctv, Laptop, Monitor, MonitorSmartphone, Printer, Router, Server, Smartphone, Tablet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 /** Ícono para cada valor de tipos_equipo.icono. */
@@ -10,6 +10,7 @@ const ICONOS: Record<string, LucideIcon> = {
     monitor: Monitor,
     impresora: Printer,
     red: Router,
+    camara: Cctv,
 };
 
 export function iconoEquipo(clave: string): LucideIcon {

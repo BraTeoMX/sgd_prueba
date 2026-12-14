@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivosTi\AsignacionController;
 use App\Http\Controllers\ActivosTi\ComodatoController;
+use App\Http\Controllers\ActivosTi\RecursoController;
 use App\Http\Controllers\ActivosTi\EquipoController;
 use App\Http\Controllers\CapitalHumano\EmpleadoController;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +46,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('comodatos/{comodato}/firmado', [ComodatoController::class, 'firmado'])->name('comodatos.firmado');
         Route::get('comodatos/{comodato}/archivo', [ComodatoController::class, 'archivo'])->name('comodatos.archivo');
         Route::patch('comodatos/{comodato}/cancelar', [ComodatoController::class, 'cancelar'])->name('comodatos.cancelar');
+
+        Route::get('recursos', [RecursoController::class, 'index'])->name('recursos.index');
+        Route::post('accesos', [RecursoController::class, 'store'])->name('accesos.store');
+        Route::put('accesos/{acceso}', [RecursoController::class, 'update'])->name('accesos.update');
+        Route::patch('accesos/{acceso}/revocar', [RecursoController::class, 'revocar'])->name('accesos.revocar');
     });
 
     // Compras
