@@ -1,15 +1,13 @@
 import { Link } from '@inertiajs/react';
 import {
     ArrowLeftRight,
-    BookOpen,
     ClipboardList,
-    FolderGit2,
+    FileSignature,
     LayoutGrid,
     MonitorSmartphone,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -22,7 +20,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import type { NavGroup, NavItem } from '@/types';
+import type { NavGroup } from '@/types';
 
 /**
  * Módulos del SGD. Cada grupo es una sección del menú lateral;
@@ -56,6 +54,11 @@ const navGroups: NavGroup[] = [
                 href: '/activos-ti/asignaciones',
                 icon: ArrowLeftRight,
             },
+            {
+                title: 'Comodatos',
+                href: '/activos-ti/comodatos',
+                icon: FileSignature,
+            },
         ],
     },
     {
@@ -67,19 +70,6 @@ const navGroups: NavGroup[] = [
                 icon: ClipboardList,
             },
         ],
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repositorio',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentación',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
     },
 ];
 
@@ -109,7 +99,6 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

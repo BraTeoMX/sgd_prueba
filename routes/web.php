@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivosTi\AsignacionController;
+use App\Http\Controllers\ActivosTi\ComodatoController;
 use App\Http\Controllers\ActivosTi\EquipoController;
 use App\Http\Controllers\CapitalHumano\EmpleadoController;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('asignaciones/{asignacion}', [AsignacionController::class, 'show'])->name('asignaciones.show');
         Route::put('asignaciones/{asignacion}', [AsignacionController::class, 'update'])->name('asignaciones.update');
         Route::patch('asignaciones/{asignacion}/cerrar', [AsignacionController::class, 'cerrar'])->name('asignaciones.cerrar');
+        Route::get('comodatos', [ComodatoController::class, 'index'])->name('comodatos.index');
     });
 
     // Compras

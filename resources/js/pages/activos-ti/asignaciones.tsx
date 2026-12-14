@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { AlertTriangle, ArrowLeftRight, CheckCircle2, ChevronDown, FileSignature, PackageCheck, Pencil, Search } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, CheckCircle2, ChevronDown, FileSignature, FileText, PackageCheck, Pencil, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { EditarAsignacionDialog, NuevaAsignacionDialog } from '@/components/activos-ti/asignacion-formulario-dialog';
 import CerrarAsignacionDialog from '@/components/activos-ti/cerrar-asignacion-dialog';
@@ -306,10 +306,25 @@ function Fila({ asignacion: a, onEditar, onCerrar }: { asignacion: AsignacionFil
                 )}
             </td>
             <td className="px-4 py-3 text-right">
-                <Button variant="outline" size="sm" onClick={onEditar}>
-                    <Pencil />
-                    Editar
-                </Button>
+                <div className="flex justify-end gap-2">
+                    {a.estatus.es_vigente && (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href={`/activos-ti/comodatos?asignacion=${encodeURIComponent(a.folio)}`}>
+                                        <FileText />
+                                        <span className="sr-only">Comodato</span>
+                                    </Link>
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Generar comodato</TooltipContent>
+                        </Tooltip>
+                    )}
+                    <Button variant="outline" size="sm" onClick={onEditar}>
+                        <Pencil />
+                        Editar
+                    </Button>
+                </div>
             </td>
         </tr>
     );

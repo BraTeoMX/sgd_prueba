@@ -141,3 +141,264 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* ==========================================================================
+   Formato de comodato (vista previa e impresión) · encabezado PRMC-01
+   ========================================================================== */
+
+#comodato-impresion {
+    display: none;
+}
+
+.cmd-documento {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cmd-hoja {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 215.9mm;
+    height: 279.4mm;
+    padding: 12mm 15mm 10mm;
+    overflow: hidden;
+    background: #fff;
+    color: #000;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.cmd-vista .cmd-hoja {
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.15), 0 8px 24px rgb(0 0 0 / 0.08);
+}
+
+.cmd-hoja * {
+    border-color: #000;
+}
+
+/* Encabezado */
+.cmd-encabezado {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5pt;
+    table-layout: fixed;
+}
+
+.cmd-encabezado td {
+    border: 1px solid #000;
+    padding: 2px 6px;
+    vertical-align: middle;
+}
+
+.cmd-encabezado .cmd-logo {
+    text-align: center;
+    padding: 4px;
+}
+
+.cmd-encabezado .cmd-logo img {
+    display: inline-block;
+    max-height: 26mm;
+    max-width: 100%;
+}
+
+.cmd-encabezado .cmd-etq {
+    vertical-align: top;
+}
+
+.cmd-encabezado .cmd-rev {
+    vertical-align: top;
+}
+
+.cmd-encabezado .cmd-fechas {
+    padding: 0;
+    vertical-align: top;
+}
+
+.cmd-encabezado .cmd-fechas > div {
+    padding: 1px 6px;
+    white-space: nowrap;
+}
+
+.cmd-encabezado .cmd-fechas > div + div {
+    border-top: 1px solid #000;
+}
+
+.cmd-encabezado .cmd-codigo {
+    padding: 0;
+    text-align: center;
+}
+
+.cmd-encabezado .cmd-codigo-valor {
+    border-top: 1px solid #000;
+}
+
+.cmd-centro {
+    text-align: center;
+}
+
+/* Cuerpo */
+.cmd-cuerpo {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding-top: 9px;
+}
+
+.cmd-titulo {
+    margin: 2px 0;
+    text-align: center;
+    font-size: 11.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.cmd-seccion {
+    margin: 4px 0 0;
+    font-size: 10pt;
+    font-weight: 700;
+}
+
+.cmd-parrafo {
+    margin: 0;
+    text-align: justify;
+}
+
+.cmd-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+}
+
+.cmd-tabla th,
+.cmd-tabla td {
+    border: 1px solid #000;
+    padding: 3px 5px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.cmd-tabla th {
+    background: #f0f0f0;
+    font-weight: 700;
+    white-space: nowrap;
+    width: 1%;
+}
+
+.cmd-equipos th {
+    width: auto;
+    text-align: center;
+}
+
+.cmd-equipos td {
+    font-size: 8.5pt;
+}
+
+.cmd-mono {
+    font-family: 'Courier New', Courier, monospace;
+    white-space: nowrap;
+}
+
+.cmd-lista {
+    margin: 0;
+    padding-left: 22px;
+    text-align: justify;
+}
+
+.cmd-lista li + li {
+    margin-top: 4px;
+}
+
+.cmd-romanos {
+    list-style: upper-roman;
+}
+
+.cmd-clausulas {
+    list-style: none;
+    padding-left: 0;
+}
+
+/* Firmas */
+.cmd-firmas {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10mm;
+    margin-top: auto;
+    padding-top: 18mm;
+}
+
+.cmd-firma {
+    text-align: center;
+    font-size: 8.5pt;
+}
+
+.cmd-firma p {
+    margin: 0;
+}
+
+.cmd-firma-linea {
+    border-top: 1px solid #000;
+    margin-bottom: 3px;
+}
+
+.cmd-firma-nombre {
+    font-weight: 700;
+}
+
+.cmd-firma-rol {
+    margin-top: 2px !important;
+    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 8pt;
+}
+
+.cmd-distribucion {
+    margin: 8mm 0 0;
+    font-size: 7.5pt;
+    color: #444;
+}
+
+.cmd-pie {
+    padding-top: 4px;
+    text-align: right;
+    font-size: 9pt;
+    font-style: italic;
+}
+
+@media print {
+    @page {
+        size: letter;
+        margin: 0;
+    }
+
+    html,
+    body {
+        background: #fff !important;
+        margin: 0 !important;
+    }
+
+    body > *:not(#comodato-impresion) {
+        display: none !important;
+    }
+
+    #comodato-impresion {
+        display: block !important;
+    }
+
+    #comodato-impresion .cmd-documento {
+        gap: 0;
+    }
+
+    #comodato-impresion .cmd-hoja {
+        break-after: page;
+    }
+
+    #comodato-impresion .cmd-hoja:last-child {
+        break-after: auto;
+    }
+}
