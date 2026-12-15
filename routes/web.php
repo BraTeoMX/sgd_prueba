@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivosTi\AsignacionController;
 use App\Http\Controllers\ActivosTi\ComodatoController;
 use App\Http\Controllers\ActivosTi\RecursoController;
 use App\Http\Controllers\ActivosTi\EquipoController;
+use App\Http\Controllers\Compras\RequisicionController;
 use App\Http\Controllers\CapitalHumano\EmpleadoController;
 use Illuminate\Support\Facades\Route;
 
@@ -55,7 +56,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Compras
     Route::prefix('compras')->name('compras.')->group(function () {
-        Route::inertia('requisiciones', 'compras/requisiciones')->name('requisiciones');
+        Route::get('requisiciones', [RequisicionController::class, 'index'])->name('requisiciones');
+        Route::post('requisiciones', [RequisicionController::class, 'store'])->name('requisiciones.store');
+        Route::post('requisiciones/{requisicion}/firmado', [RequisicionController::class, 'firmado'])->name('requisiciones.firmado');
+        Route::get('requisiciones/{requisicion}/archivo', [RequisicionController::class, 'archivo'])->name('requisiciones.archivo');
+        Route::patch('requisiciones/{requisicion}/estatus', [RequisicionController::class, 'estatus'])->name('requisiciones.estatus');
     });
 });
 
