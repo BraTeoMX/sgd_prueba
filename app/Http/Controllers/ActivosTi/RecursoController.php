@@ -36,8 +36,8 @@ class RecursoController extends Controller
             ->vigentes()
             ->whereIn('empleado_id', $ids)
             ->with([
-                'equipo:id,etiqueta,tipo_equipo_id,modelo_id,numero_linea,compania_telefonica_id',
-                'equipo.tipo:id,nombre,icono',
+                'equipo:id,etiqueta,tipo_equipo_id,modelo_id,numero_serie,imei_1,numero_linea,compania_telefonica_id',
+                'equipo.tipo:id,nombre,icono,orden',
                 'equipo.modelo:id,marca_id,nombre',
                 'equipo.modelo.marca:id,nombre',
                 'equipo.companiaTelefonica:id,nombre',
@@ -51,7 +51,7 @@ class RecursoController extends Controller
             ->whereIn('empleado_id', $ids)
             ->with([
                 'sistema:id,nombre,tipo',
-                'equipo:id,etiqueta,modelo_id,numero_linea,compania_telefonica_id',
+                'equipo:id,etiqueta,modelo_id,numero_serie,imei_1,numero_linea,compania_telefonica_id',
                 'equipo.modelo:id,marca_id,nombre',
                 'equipo.modelo.marca:id,nombre',
                 'equipo.companiaTelefonica:id,nombre',
@@ -77,8 +77,12 @@ class RecursoController extends Controller
                     'asignacion' => $a->folio,
                     'fecha_entrega' => $a->fecha_entrega->toDateString(),
                     'etiqueta' => $a->equipo->etiqueta,
-                    'tipo' => $a->equipo->tipo->only(['nombre', 'icono']),
+                    'tipo' => $a->equipo->tipo->only(['nombre', 'icono', 'orden']),
                     'descripcion' => trim(($a->equipo->modelo?->marca?->nombre ?? '').' '.($a->equipo->modelo?->nombre ?? '')),
+                    'marca' => $a->equipo->modelo?->marca?->nombre,
+                    'modelo' => $a->equipo->modelo?->nombre,
+                    'numero_serie' => $a->equipo->numero_serie,
+                    'imei' => $a->equipo->imei_1,
                     'numero_linea' => $a->equipo->numero_linea,
                     'compania' => $a->equipo->companiaTelefonica?->nombre,
                     'comodato' => $a->comodatos->first()?->only(['folio', 'estatus']),
@@ -207,6 +211,8 @@ class RecursoController extends Controller
                 'id' => $x->equipo->id,
                 'etiqueta' => $x->equipo->etiqueta,
                 'descripcion' => trim(($x->equipo->modelo?->marca?->nombre ?? '').' '.($x->equipo->modelo?->nombre ?? '')),
+                'numero_serie' => $x->equipo->numero_serie,
+                'imei' => $x->equipo->imei_1,
                 'numero_linea' => $x->equipo->numero_linea,
                 'compania' => $x->equipo->companiaTelefonica?->nombre,
             ] : null,

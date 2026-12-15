@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
-import { Ban, Cctv, Check, KeyRound, Minus, Pencil, Phone, Plus, Search, UserX, Users } from 'lucide-react';
+import { Ban, Cctv, Download, KeyRound, Minus, Pencil, Phone, Plus, Search, UserX, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import type { ReactNode } from 'react';
 import { AccesoDialog, RevocarAccesoDialog } from '@/components/activos-ti/acceso-dialogs';
 import { iconoEquipo } from '@/components/activos-ti/icono-equipo';
@@ -12,7 +13,9 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Spinner } from '@/components/ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { exportarRecursos } from '@/lib/exportar-recursos';
 import { formatoFecha } from '@/lib/formato';
 import { cn } from '@/lib/utils';
 import { FORMAS_ACCESO, RESGUARDOS, formatoLinea, lineasDe } from '@/types/recursos';
@@ -33,6 +36,7 @@ export default function Recursos({
     const [empresa, setEmpresa] = useState('todas');
     const [filtro, setFiltro] = useState('todos');
     const [fichaId, setFichaId] = useState<number | null>(null);
+    const [exportando, setExportando] = useState(false);
 
     const columnas = sistemas.filter((s) => s.tipo === 'sistema');
     const tieneUnidades = sistemas.some((s) => s.tipo === 'unidad') || colaboradores.some((c) => c.accesos.some((a) => a.sistema.tipo === 'unidad'));
@@ -97,6 +101,27 @@ export default function Recursos({
     const sinAccesos = colaboradores.filter((c) => activosDe(c).length === 0).length;
     const ficha = colaboradores.find((c) => c.id === fichaId) ?? null;
 
+    /** Exporta a Excel exactamente lo que se ve con los filtros actuales. */
+    const exportar = async () => {
+        const descripcion = [
+            empresa === 'todas' ? 'Todas las empresas' : empresas.find((e) => String(e.id) === empresa)?.nombre,
+            filtro === 'todos' ? null : etiquetaFiltro(filtro, sistemas),
+            busqueda.trim() ? `búsqueda "${busqueda.trim()}"` : null,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+
+        setExportando(true);
+
+        try {
+            await exportarRecursos(filtrados, sistemas, descripcion);
+        } catch {
+            toast.error('No se pudo generar el Excel. ¿Ya ejecutaste npm install?');
+        } finally {
+            setExportando(false);
+        }
+    };
+
     return (
         <>
             <Head title="Recursos por colaborador" />
@@ -105,6 +130,15 @@ export default function Recursos({
                 <PageHeader
                     title="Recursos por colaborador"
                     description="Equipo asignado, líneas de la empresa y accesos de cada colaborador activo. No se guardan contraseñas: solo el usuario y dónde quedó la contraseña."
+                    actions={
+                        <Button variant="outline" onClick={exportar} disabled={exportando || filtrados.length === 0}>
+                            {exportando ? <Spinner /> : <Download />}
+                            Exportar a Excel
+                            {filtrados.length !== colaboradores.length && (
+                                <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">{filtrados.length}</span>
+                            )}
+                        </Button>
+                    }
                 />
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -184,6 +218,9 @@ export default function Recursos({
                                     {columnas.map((s) => (
                                         <th key={s.id} className="px-3 py-3 text-center font-medium normal-case">
                                             {s.nombre}
+                                            <span className="block text-[11px] font-normal text-muted-foreground/80 tabular-nums">
+                                                {filtrados.filter((c) => activosDe(c).some((a) => a.sistema.id === s.id)).length} de {filtrados.length}
+                                            </span>
                                         </th>
                                     ))}
                                     {tieneUnidades && <th className="px-3 py-3 text-center font-medium normal-case">Unidad con cámara</th>}
@@ -206,20 +243,21 @@ export default function Recursos({
                                                 </p>
                                             </td>
                                             <td className="px-4 py-3">
-                                                <div className="flex flex-wrap gap-1">
+                                                <div className="flex max-w-80 flex-wrap gap-1">
                                                     {c.equipos.map((e) => {
                                                         const Icono = iconoEquipo(e.tipo.icono);
 
                                                         return (
                                                             <Tooltip key={e.etiqueta}>
                                                                 <TooltipTrigger asChild>
-                                                                    <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px]">
-                                                                        <Icono className="size-3.5" />
-                                                                        {e.etiqueta}
+                                                                    <span className="inline-flex max-w-44 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px]">
+                                                                        <Icono className="size-3.5 shrink-0" />
+                                                                        <span className="truncate">{e.descripcion || e.tipo.nombre}</span>
                                                                     </span>
                                                                 </TooltipTrigger>
                                                                 <TooltipContent>
-                                                                    {e.tipo.nombre} {e.descripcion} · {e.asignacion}
+                                                                    {e.tipo.nombre} · <span className="font-mono">{e.etiqueta}</span>
+                                                                    {e.numero_serie ? ` · S/N ${e.numero_serie}` : ''} · {e.asignacion}
                                                                 </TooltipContent>
                                                             </Tooltip>
                                                         );
@@ -252,13 +290,22 @@ export default function Recursos({
                                                         {a ? (
                                                             <Tooltip>
                                                                 <TooltipTrigger asChild>
-                                                                    <span className="inline-flex size-6 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                                                                        <Check className="size-3.5" />
+                                                                    <span
+                                                                        className={cn(
+                                                                            'inline-block max-w-40 truncate rounded-md bg-emerald-500/10 px-1.5 py-0.5 align-middle text-[11px] text-emerald-700 dark:text-emerald-400',
+                                                                            a.usuario && 'font-mono',
+                                                                        )}
+                                                                    >
+                                                                        {a.usuario || FORMAS_ACCESO[a.forma_acceso]}
                                                                     </span>
                                                                 </TooltipTrigger>
                                                                 <TooltipContent>
-                                                                    {a.usuario ?? FORMAS_ACCESO[a.forma_acceso]}
+                                                                    {a.usuario ? `${a.usuario} · ` : ''}
+                                                                    {FORMAS_ACCESO[a.forma_acceso]}
                                                                     {a.rol ? ` · ${a.rol}` : ''}
+                                                                    {a.resguardo_contrasena && a.resguardo_contrasena !== 'no_aplica'
+                                                                        ? ` · contraseña ${RESGUARDOS[a.resguardo_contrasena].toLowerCase()}`
+                                                                        : ''}
                                                                 </TooltipContent>
                                                             </Tooltip>
                                                         ) : (
@@ -271,8 +318,8 @@ export default function Recursos({
                                                 <td className="px-3 py-3 text-center text-xs">
                                                     {unidades.length > 0 ? (
                                                         unidades.map((u) => (
-                                                            <p key={u.id} className="font-mono">
-                                                                {u.referencia || u.equipo?.etiqueta}
+                                                            <p key={u.id} className="whitespace-nowrap">
+                                                                {u.referencia ? `Unidad ${u.referencia}` : u.equipo?.descripcion || u.equipo?.etiqueta}
                                                             </p>
                                                         ))
                                                     ) : (
@@ -512,3 +559,18 @@ Recursos.layout = {
         { title: 'Recursos por colaborador', href: '/activos-ti/recursos' },
     ],
 };
+
+function etiquetaFiltro(filtro: string, sistemas: SistemaAcceso[]): string {
+    if (filtro === 'sin-accesos') {
+        return 'Sin accesos registrados';
+    }
+
+    if (filtro === 'sin-linea') {
+        return 'Requiere celular y no tiene línea';
+    }
+
+    const [modo, id] = filtro.split(':');
+    const nombre = sistemas.find((s) => String(s.id) === id)?.nombre ?? '';
+
+    return `${modo === 'sin' ? 'Sin' : 'Con'} ${nombre}`;
+}

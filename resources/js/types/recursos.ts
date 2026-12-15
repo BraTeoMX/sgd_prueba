@@ -12,6 +12,8 @@ export type CamaraUnidad = {
     id: number;
     etiqueta: string;
     descripcion: string;
+    numero_serie?: string | null;
+    imei?: string | null;
     numero_linea: string | null;
     compania: string | null;
 };
@@ -38,8 +40,12 @@ export type EquipoColaborador = {
     asignacion: string;
     fecha_entrega: string;
     etiqueta: string;
-    tipo: { nombre: string; icono: string };
+    tipo: { nombre: string; icono: string; orden: number };
     descripcion: string;
+    marca: string | null;
+    modelo: string | null;
+    numero_serie: string | null;
+    imei: string | null;
     numero_linea: string | null;
     compania: string | null;
     comodato: { folio: string; estatus: 'generado' | 'firmado' | 'cancelado' } | null;
